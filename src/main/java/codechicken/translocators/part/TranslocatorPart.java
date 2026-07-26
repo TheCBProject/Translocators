@@ -27,10 +27,12 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.model.data.ModelData;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -201,8 +203,10 @@ public abstract class TranslocatorPart extends BaseMultipart implements FacePart
     }
 
     @Override
-    public SoundType getPlacementSound(UseOnContext context) {
-        return PLACEMENT_SOUND;
+    public @Nullable SoundType getSound(@Nullable UseOnContext useOnContext) {
+        if (useOnContext != null) return PLACEMENT_SOUND;
+
+        return super.getSound(useOnContext);
     }
 
     @Override
@@ -333,7 +337,7 @@ public abstract class TranslocatorPart extends BaseMultipart implements FacePart
     }
 
     @Override
-    public Collection<ItemStack> getDrops() {
+    public Collection<ItemStack> getDrops(LootParams.Builder builder) {
         List<ItemStack> stacks = new ArrayList<>();
         stacks.add(getItem());
         if (redstone) {
@@ -365,12 +369,13 @@ public abstract class TranslocatorPart extends BaseMultipart implements FacePart
      * Also notifies the tile to remove this part.
      */
     public void drop() {
-        getDrops().forEach(this::dropItem);
+        getDrops(MultiPart.lootBuilderForPart(this, null, ItemStack.EMPTY))
+                .forEach(this::dropItem);
         tile().remPart(this);
     }
 
     @Override
-    public ItemStack getCloneStack(PartRayTraceResult hit) {
+    public ItemStack getCloneStack(PartRayTraceResult hit, Player player) {
         return getItem();
     }
 
