@@ -1,15 +1,12 @@
 package codechicken.translocators.init;
 
-import codechicken.multipart.api.MultipartClientRegistry;
+import codechicken.multipart.api.RegisterMultipartRenderersEvent;
 import codechicken.translocators.client.gui.GuiTranslocator;
-import codechicken.translocators.client.render.FluidTranslocatorPartRenderer;
-import codechicken.translocators.client.render.ItemTranslocatorPartRenderer;
-import codechicken.translocators.client.render.RenderTranslocatorItem;
+import codechicken.translocators.client.render.*;
 import codechicken.translocators.handler.CraftingGridKeyHandler;
 import net.covers1624.quack.util.CrashLock;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
@@ -23,7 +20,9 @@ public class ClientInit {
     public static void init(IEventBus modBus) {
         LOCK.lock();
 
-        modBus.addListener(ClientInit::clientSetup);
+        TranslocatorModel.INSTANCE.register(modBus);
+
+        modBus.addListener(ClientInit::onRegisterMultipartRenderers);
         modBus.addListener(ClientInit::onRegisterMenuScreens);
         modBus.addListener(ClientInit::onRegisterSpecialModelRenderers);
         modBus.addListener(ClientInit::registerRenderers);
@@ -32,9 +31,15 @@ public class ClientInit {
         TranslocatorTextures.init(modBus);
     }
 
-    private static void clientSetup(FMLClientSetupEvent event) {
-        MultipartClientRegistry.register(TranslocatorsModContent.itemTranslocatorPartType.get(), new ItemTranslocatorPartRenderer());
-        MultipartClientRegistry.register(TranslocatorsModContent.fluidTranslocatorPartType.get(), new FluidTranslocatorPartRenderer());
+    private static void onRegisterMultipartRenderers(RegisterMultipartRenderersEvent event) {
+        event.registerStaticPartRenderer(TranslocatorsModContent.itemTranslocatorPartType.get(), TranslocatorStaticPartRenderer::new);
+        event.registerStaticPartRenderer(TranslocatorsModContent.fluidTranslocatorPartType.get(), TranslocatorStaticPartRenderer::new);
+
+        event.registerDynamicPartRenderer(TranslocatorsModContent.itemTranslocatorPartType.get(), ItemTranslocatorDynamicPartRenderer::new);
+        event.registerDynamicPartRenderer(TranslocatorsModContent.fluidTranslocatorPartType.get(), FluidTranslocatorDynamicPartRenderer::new);
+
+        event.registerOutlinePartRenderer(TranslocatorsModContent.itemTranslocatorPartType.get(), new TranslocatorPartOutlineRenderer());
+        event.registerOutlinePartRenderer(TranslocatorsModContent.fluidTranslocatorPartType.get(), new TranslocatorPartOutlineRenderer());
     }
 
     private static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {

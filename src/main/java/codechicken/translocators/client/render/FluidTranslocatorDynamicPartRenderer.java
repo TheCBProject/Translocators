@@ -5,7 +5,7 @@ import codechicken.lib.render.CCRenderState;
 import codechicken.lib.util.ClientUtils;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
-import codechicken.translocators.client.render.FluidTranslocatorPartRenderer.FluidTranslocatorRenderState;
+import codechicken.translocators.client.render.FluidTranslocatorDynamicPartRenderer.FluidTranslocatorRenderState;
 import codechicken.translocators.part.FluidTranslocatorPart;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * Created by covers1624 on 4/5/23.
  */
-public class FluidTranslocatorPartRenderer extends TranslocatorPartRenderer<FluidTranslocatorPart, FluidTranslocatorRenderState> {
+public class FluidTranslocatorDynamicPartRenderer extends TranslocatorDynamicPartRenderer<FluidTranslocatorPart, FluidTranslocatorRenderState> {
 
     @Override
     public FluidTranslocatorRenderState createDynamicState() {

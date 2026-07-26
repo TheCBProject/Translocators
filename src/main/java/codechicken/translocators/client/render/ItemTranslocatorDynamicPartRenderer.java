@@ -2,7 +2,7 @@ package codechicken.translocators.client.render;
 
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.vec.Vector3;
-import codechicken.translocators.client.render.ItemTranslocatorPartRenderer.ItemTranslocatorRenderState;
+import codechicken.translocators.client.render.ItemTranslocatorDynamicPartRenderer.ItemTranslocatorRenderState;
 import codechicken.translocators.part.ItemTranslocatorPart;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * Created by covers1624 on 4/5/23.
  */
-public class ItemTranslocatorPartRenderer extends TranslocatorPartRenderer<ItemTranslocatorPart, ItemTranslocatorRenderState> {
+public class ItemTranslocatorDynamicPartRenderer extends TranslocatorDynamicPartRenderer<ItemTranslocatorPart, ItemTranslocatorRenderState> {
 
     @Override
     public ItemTranslocatorRenderState createDynamicState() {
@@ -59,7 +59,7 @@ public class ItemTranslocatorPartRenderer extends TranslocatorPartRenderer<ItemT
                 pStack.translate(path.x, path.y, path.z);
                 pStack.scale(0.5f, 0.5f, 0.5f);
                 pStack.scale(0.35f, 0.35f, 0.35f);
-                m.itemRenderState.submit(pStack, collector, beState.lightCoords(), OverlayTexture.NO_OVERLAY, 0);
+                m.itemRenderState.submit(pStack, collector, beState.packedLight(), OverlayTexture.NO_OVERLAY, 0);
                 pStack.popPose();
             }
         }
