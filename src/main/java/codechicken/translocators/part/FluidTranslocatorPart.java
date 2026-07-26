@@ -1,12 +1,11 @@
 package codechicken.translocators.part;
 
-import codechicken.lib.data.MCDataInput;
 import codechicken.lib.math.MathHelper;
 import codechicken.multipart.api.MultipartType;
 import codechicken.multipart.api.part.MultiPart;
 import codechicken.translocators.init.TranslocatorsModContent;
-import net.covers1624.quack.collection.FastStream;
 import net.minecraft.core.Direction;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -140,10 +139,10 @@ public class FluidTranslocatorPart extends TranslocatorPart {
     private void sendTransferPacket(List<FluidTransfer> transfers) {
         if (transfers.isEmpty()) return;
         sendIncUpdate(packet -> {
-            packet.writeByte(transfers.size());
+            packet.writeVarInt(transfers.size());
             for (FluidTransfer t : transfers) {
                 packet.writeByte(t.dst);
-                packet.writeFluidStack(t.fluid);
+                packet.cc$writeWithRegistryCodec(FluidStack.OPTIONAL_STREAM_CODEC, t.fluid);
             }
         });
     }
@@ -156,15 +155,14 @@ public class FluidTranslocatorPart extends TranslocatorPart {
     }
 
     @Override
-    public void readIncUpdate(MCDataInput packet) {
-
+    public void readIncUpdate(RegistryFriendlyByteBuf packet) {
         List<FluidTransfer> transfers = new ArrayList<>();//Incoming transfers to process.
         Set<Integer> updatedDests = new HashSet<>();//Quick lookup set of updated destinations.
 
-        int num_t = packet.readUByte();
+        int num_t = packet.readVarInt();
         for (int i = 0; i < num_t; i++) {
-            int dst = packet.readUByte();
-            FluidStack fluid = packet.readFluidStack();
+            int dst = packet.readUnsignedByte();
+            FluidStack fluid = packet.cc$readWithRegistryCodec(FluidStack.OPTIONAL_STREAM_CODEC);
             transfers.add(new FluidTransfer(dst, fluid));
             updatedDests.add(dst);
         }

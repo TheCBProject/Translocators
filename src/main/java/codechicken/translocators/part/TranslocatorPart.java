@@ -1,7 +1,5 @@
 package codechicken.translocators.part;
 
-import codechicken.lib.data.MCDataInput;
-import codechicken.lib.data.MCDataOutput;
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.raytracer.IndexedVoxelShape;
 import codechicken.lib.raytracer.MultiIndexedVoxelShape;
@@ -17,6 +15,7 @@ import codechicken.translocators.client.TranslocatorModelData;
 import net.covers1624.quack.collection.FastStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -123,13 +122,13 @@ public abstract class TranslocatorPart extends BaseMultipart implements FacePart
 
     //region Desc
     @Override
-    public void writeDesc(MCDataOutput packet) {
+    public void writeDesc(RegistryFriendlyByteBuf packet) {
         packet.writeByte(side);
         packet.writeByte(writeFlags());
     }
 
     @Override
-    public void readDesc(MCDataInput packet) {
+    public void readDesc(RegistryFriendlyByteBuf packet) {
         side = packet.readByte();
         readFlags(packet.readByte());
     }
@@ -160,7 +159,7 @@ public abstract class TranslocatorPart extends BaseMultipart implements FacePart
 
     //region Inc Updating
     @Override
-    public final void readUpdate(MCDataInput packet) {
+    public final void readUpdate(RegistryFriendlyByteBuf packet) {
         int flags = packet.readByte();
         readFlags(flags);
         if ((flags & (1 << 7)) != 0) {
@@ -177,7 +176,7 @@ public abstract class TranslocatorPart extends BaseMultipart implements FacePart
     }
 
     //Sends the flags, and extra data.
-    public void sendIncUpdate(Consumer<MCDataOutput> func) {
+    public void sendIncUpdate(Consumer<RegistryFriendlyByteBuf> func) {
         sendUpdate(packet -> {
             packet.writeByte(writeFlags() | (1 << 7));
             func.accept(packet);
@@ -189,7 +188,7 @@ public abstract class TranslocatorPart extends BaseMultipart implements FacePart
      *
      * @param packet The packet to read data from.
      */
-    public void readIncUpdate(MCDataInput packet) {
+    public void readIncUpdate(RegistryFriendlyByteBuf packet) {
     }
     //endregion
     //endregion

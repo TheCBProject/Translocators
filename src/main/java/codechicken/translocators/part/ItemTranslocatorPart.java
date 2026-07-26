@@ -1,12 +1,10 @@
 package codechicken.translocators.part;
 
-import codechicken.lib.data.MCDataInput;
 import codechicken.lib.inventory.InventorySimple;
 import codechicken.lib.inventory.InventoryUtils;
 import codechicken.lib.math.MathHelper;
 import codechicken.lib.util.ArrayUtils;
 import codechicken.lib.util.ItemUtils;
-import codechicken.lib.util.ServerUtils;
 import codechicken.multipart.api.MultipartType;
 import codechicken.multipart.api.part.MultiPart;
 import codechicken.multipart.api.part.redstone.RedstonePart;
@@ -15,8 +13,12 @@ import codechicken.translocators.container.ContainerItemTranslocator;
 import codechicken.translocators.handler.ConfigHandler;
 import codechicken.translocators.init.TranslocatorsModContent;
 import net.minecraft.core.Direction;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.*;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -161,7 +163,7 @@ public class ItemTranslocatorPart extends TranslocatorPart implements RedstonePa
             packet.writeVarInt(transfers.size());
             for (MovingItem transfer : transfers) {
                 packet.writeByte(transfer.dst);
-                packet.writeItemStack(transfer.stack);
+                packet.cc$writeWithRegistryCodec(ItemStack.OPTIONAL_STREAM_CODEC, transfer.stack);
             }
         });
     }
@@ -420,11 +422,11 @@ public class ItemTranslocatorPart extends TranslocatorPart implements RedstonePa
     }
 
     @Override
-    public void readIncUpdate(MCDataInput packet) {
+    public void readIncUpdate(RegistryFriendlyByteBuf packet) {
         int expected = packet.readVarInt();
         for (int i = 0; i < expected; i++) {
             int dst = packet.readByte();
-            ItemStack stack = packet.readItemStack();
+            ItemStack stack = packet.cc$readWithRegistryCodec(ItemStack.OPTIONAL_STREAM_CODEC);
             movingItems.add(new MovingItem(dst, stack));
         }
     }
