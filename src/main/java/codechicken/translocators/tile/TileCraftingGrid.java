@@ -36,6 +36,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.EventHooks;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -278,8 +279,10 @@ public class TileCraftingGrid extends BlockEntity {
         }
     }
 
-    public void onPlaced(LivingEntity entity) {
-        rotation = (int) (entity.getYRot() * 4 / 360 + 0.5D) & 3;
+    public void onPlaced(@Nullable LivingEntity entity) {
+        if (entity != null) {
+            rotation = (int) (entity.getYRot() * 4 / 360 + 0.5D) & 3;
+        }
     }
 
     private static class GridCraftingInventory extends InventorySimple implements CraftingContainer {

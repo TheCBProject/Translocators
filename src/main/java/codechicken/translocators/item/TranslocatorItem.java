@@ -25,6 +25,7 @@ public abstract class TranslocatorItem<T extends TranslocatorPart> extends ItemM
 
     public abstract BlockCapability<?, @Nullable Direction> getTargetCapability();
 
+    @Nullable
     @Override
     public MultiPart newPart(MultipartPlaceContext context) {
         Level world = context.getLevel();

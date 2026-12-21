@@ -194,7 +194,7 @@ public abstract class TranslocatorPart extends BaseMultipart implements FacePart
     //endregion
 
     @Override
-    public void onPartChanged(MultiPart part) {
+    public void onPartChanged(@Nullable MultiPart part) {
         if (!level().isClientSide()) {
             onNeighborBlockChanged(pos());
         }

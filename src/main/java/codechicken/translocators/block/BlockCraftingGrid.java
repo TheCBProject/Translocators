@@ -20,7 +20,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.*;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -32,7 +35,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -119,9 +121,8 @@ public class BlockCraftingGrid extends Block implements EntityBlock {
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         List<ItemStack> stacks = new ArrayList<>();
-        TileCraftingGrid tcraft = (TileCraftingGrid) builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (tcraft != null) {
-            for (ItemStack item : tcraft.items) {
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof TileCraftingGrid tile) {
+            for (ItemStack item : tile.items) {
                 if (item != null) {
                     stacks.add(item.copy());
                 }
@@ -137,11 +138,13 @@ public class BlockCraftingGrid extends Block implements EntityBlock {
             return InteractionResult.SUCCESS;
         }
 
-        TileCraftingGrid tcraft = (TileCraftingGrid) level.getBlockEntity(pos);
+        if (!(level.getBlockEntity(pos) instanceof TileCraftingGrid tile)) {
+            return InteractionResult.FAIL;
+        }
 
         if (RayTracer.retrace(player) instanceof SubHitBlockHitResult hit) {
             if (hit.subHit > 0) {
-                tcraft.activate(hit.subHit - 1, player);
+                tile.activate(hit.subHit - 1, player);
             }
             return InteractionResult.SUCCESS;
         }
@@ -181,7 +184,9 @@ public class BlockCraftingGrid extends Block implements EntityBlock {
     }
 
     @Override
-    public void setPlacedBy(Level world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-        ((TileCraftingGrid) world.getBlockEntity(pos)).onPlaced(placer);
+    public void setPlacedBy(Level world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        if (world.getBlockEntity(pos) instanceof TileCraftingGrid tile) {
+            tile.onPlaced(placer);
+        }
     }
 }
