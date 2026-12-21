@@ -1,16 +1,11 @@
 package codechicken.translocators.tile;
 
-import codechicken.lib.data.MCDataByteBuf;
-import codechicken.lib.data.MCDataInput;
-import codechicken.lib.data.MCDataOutput;
 import codechicken.lib.inventory.InventorySimple;
 import codechicken.lib.inventory.InventoryUtils;
 import codechicken.lib.util.ArrayUtils;
 import codechicken.lib.util.ItemUtils;
 import codechicken.lib.vec.Vector3;
 import codechicken.translocators.init.TranslocatorsModContent;
-import com.mojang.serialization.Codec;
-import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -19,11 +14,12 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
@@ -31,13 +27,17 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.EventHooks;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -45,6 +45,8 @@ import java.util.List;
 import java.util.Optional;
 
 public class TileCraftingGrid extends BlockEntity {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(TileCraftingGrid.class);
 
     public ItemStack[] items = ArrayUtils.fill(new ItemStack[9], ItemStack.EMPTY);
     public ItemStack result = ItemStack.EMPTY;
@@ -79,6 +81,7 @@ public class TileCraftingGrid extends BlockEntity {
     }
 
     public void dropItems() {
+        LOGGER.info("dropping items {} ", items);
         Vector3 drop = Vector3.fromTileCenter(this);
         for (ItemStack item : items) {
             if (!item.isEmpty()) {
@@ -89,52 +92,43 @@ public class TileCraftingGrid extends BlockEntity {
 
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this, (e, r) -> {
-            MCDataByteBuf packet = new MCDataByteBuf(r);
-            writeToPacket(packet);
-            CompoundTag tag = new CompoundTag();
-            packet.writeToNBT(tag, "data");
-            return tag;
-        });
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registryAccess) {
-        MCDataByteBuf packet = new MCDataByteBuf(getLevel().registryAccess());
-        writeToPacket(packet);
-        return packet.writeToNBT(super.getUpdateTag(registryAccess), "data");
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        try (ProblemReporter.ScopedCollector collector = new ProblemReporter.ScopedCollector(problemPath(), LOGGER)) {
+            TagValueOutput output = TagValueOutput.createWithContext(collector, registries);
+            writeClient(output);
+            return output.buildResult();
+        }
     }
 
     @Override
     public void onDataPacket(Connection net, ValueInput input) {
-        var buffer = input.read("data", Codec.BYTE_BUFFER).orElseThrow();
-        readFromPacket(new MCDataByteBuf(Unpooled.wrappedBuffer(buffer), getLevel().registryAccess()));
+        readClient(input);
     }
 
     @Override
     public void handleUpdateTag(ValueInput input) {
-        var buffer = input.read("data", Codec.BYTE_BUFFER).orElseThrow();
-        readFromPacket(new MCDataByteBuf(Unpooled.wrappedBuffer(buffer), getLevel().registryAccess()));
+        readClient(input);
     }
 
-    public void writeToPacket(MCDataOutput packet) {
-        packet.writeByte(rotation);
-        for (ItemStack item : items) {
-            packet.writeItemStack(item);
-        }
+    private void writeClient(ValueOutput output) {
+        output.putInt("Rotation", rotation);
+        InventoryUtils.writeItemStacksToOutput(output, items);
+        output.store("Result", ItemStack.OPTIONAL_CODEC, result);
     }
 
-    public void readFromPacket(MCDataInput packet) {
-        rotation = packet.readUByte();
-
-        for (int i = 0; i < 9; i++) {
-            items[i] = packet.readItemStack();
-        }
-
-        updateResult();
+    private void readClient(ValueInput input) {
+        rotation = input.getIntOr("Rotation", 0);
+        InventoryUtils.readItemStacksFromInput(input, items);
+        result = input.read("Result", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
     }
 
     public void activate(int subHit, Player player) {
+        if (!(level instanceof ServerLevel level)) return;
+
         ItemStack held = player.getInventory().getSelectedItem();
         if (held.isEmpty()) {
             if (!items[subHit].isEmpty()) {
@@ -153,20 +147,20 @@ public class TileCraftingGrid extends BlockEntity {
             }
         }
 
+        updateResult(level);
+
         timeout = 2400;
         BlockState state = level.getBlockState(getBlockPos());
-        level.sendBlockUpdated(getBlockPos(), state, state, 3);
+        level.sendBlockUpdated(getBlockPos(), state, state, Block.UPDATE_NEIGHBORS | Block.UPDATE_CLIENTS);
         setChanged();
     }
 
-    private void updateResult() {
-        CraftingContainer craftMatrix = getCraftMatrix();
+    private void updateResult(ServerLevel level) {
+        CraftingContainer craftMatrix = createCraftMatrix();
         CraftingInput input = craftMatrix.asCraftInput();
 
         for (int i = 0; i < 4; i++) {
-            // TODO rewrite, we need to do recipes on the server.
-//            Optional<RecipeHolder<CraftingRecipe>> mresult = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
-            Optional<RecipeHolder<CraftingRecipe>> mresult = Optional.empty();
+            Optional<RecipeHolder<CraftingRecipe>> mresult = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level);
             if (mresult.isPresent()) {
                 result = mresult.get().value().assemble(input, level.registryAccess());
                 return;
@@ -187,18 +181,20 @@ public class TileCraftingGrid extends BlockEntity {
     }
 
     public void craft(ServerPlayer player) {
-        CraftingContainer craftMatrix = getCraftMatrix();
+        if (!(level instanceof ServerLevel level)) return;
+        LOGGER.info("crafting");
+
+        CraftingContainer craftMatrix = createCraftMatrix();
         CraftingInput.Positioned positionedInput = craftMatrix.asPositionedCraftInput();
 
         for (int i = 0; i < 4; i++) {
-            // TODO recipes need to be server-side
-//            Optional<RecipeHolder<CraftingRecipe>> mresult = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, positionedInput.input(), level);
-            Optional<RecipeHolder<CraftingRecipe>> mresult = Optional.empty();
+            Optional<RecipeHolder<CraftingRecipe>> mresult = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, positionedInput.input(), level);
             if (mresult.isPresent()) {
                 RecipeHolder<CraftingRecipe> holder = mresult.get();
                 CraftingRecipe recipe = holder.value();
                 if (recipe.isSpecial() || !player.level().getGameRules().get(GameRules.LIMITED_CRAFTING) || player.getRecipeBook().contains(holder.id())) {
                     doCraft(holder, recipe.assemble(positionedInput.input(), level.registryAccess()), craftMatrix, positionedInput, player);
+                    LOGGER.info("Did craft?");
                     break;
                 }
             }
@@ -210,7 +206,7 @@ public class TileCraftingGrid extends BlockEntity {
         level.removeBlock(getBlockPos(), false);
     }
 
-    private CraftingContainer getCraftMatrix() {
+    private CraftingContainer createCraftMatrix() {
         GridCraftingInventory craftMatrix = new GridCraftingInventory();
 
         for (int i = 0; i < 9; i++) {

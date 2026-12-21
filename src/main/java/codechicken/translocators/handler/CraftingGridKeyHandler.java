@@ -56,15 +56,15 @@ public class CraftingGridKeyHandler {
         BlockPos aboveHit = blockHit.getBlockPos().above();
         BlockState state = mc.level.getBlockState(blockHit.getBlockPos());
         if (state.getBlock() == TranslocatorsModContent.blockCraftingGrid.get()) {
-            PacketCustom packet = new PacketCustom(TranslocatorNetwork.NET_CHANNEL, TranslocatorNetwork.S_CRAFTING_GRID_EXECUTE, mc.level.registryAccess());
-            packet.writePos(blockHit.getBlockPos());
+            var packet = TranslocatorNetwork.CRAFTING_GRID_EXECUTE.toServer();
+            packet.writeBlockPos(blockHit.getBlockPos());
             packet.sendToServer();
 
             mc.player.swing(InteractionHand.MAIN_HAND);
         } else if (TranslocatorsModContent.blockCraftingGrid.get().placeBlock(mc.level, mc.player, aboveHit, blockHit.getDirection())) {
-            PacketCustom packet = new PacketCustom(TranslocatorNetwork.NET_CHANNEL, TranslocatorNetwork.S_CRAFTING_GRID_PLACE, mc.level.registryAccess());
-            packet.writePos(aboveHit);
-            packet.writeDirection(blockHit.getDirection());
+            var packet = TranslocatorNetwork.CRAFTING_GRID_PLACE.toServer();
+            packet.writeBlockPos(aboveHit);
+            packet.writeEnum(blockHit.getDirection());
             packet.sendToServer();
         }
     }

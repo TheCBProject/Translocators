@@ -1,9 +1,16 @@
 package codechicken.translocators.network;
 
-import codechicken.lib.packet.PacketCustomChannel;
-import codechicken.translocators.Translocators;
-import net.minecraft.resources.Identifier;
+import codechicken.lib.packet.StreamNetworkChannel;
+import codechicken.lib.packet.StreamNetworkChannel.ClientPacketHandle;
+import codechicken.lib.packet.StreamNetworkChannel.ServerPacketHandle;
+import codechicken.translocators.init.TranslocatorsModContent;
+import codechicken.translocators.tile.TileCraftingGrid;
+import net.minecraft.core.Direction;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import static codechicken.translocators.Translocators.MOD_ID;
 
@@ -12,20 +19,26 @@ import static codechicken.translocators.Translocators.MOD_ID;
  */
 public class TranslocatorNetwork {
 
-    public static final Identifier NET_CHANNEL = Identifier.fromNamespaceAndPath(MOD_ID, "network");
-    public static final PacketCustomChannel channel = new PacketCustomChannel(NET_CHANNEL)
-            .versioned(Translocators.container().getModInfo().getVersion().toString())
-            .client(() -> TranslocatorCPH::new)
-            .server(() -> TranslocatorSPH::new);
+    protected static final StreamNetworkChannel CHANNEL = new StreamNetworkChannel(MOD_ID);
 
-    public static final int C_FILTER_GUI_SET_SLOT = 1;
-    public static final int C_CRAFTING_GRID_UPDATE = 2;
+    public static final ClientPacketHandle FILTER_GUI_SET_SLOT = CHANNEL.playToClient("filter_gui_set_slot");
 
-    public static final int S_CRAFTING_GRID_PLACE = 1;
-    public static final int S_CRAFTING_GRID_EXECUTE = 2;
+    public static final ServerPacketHandle CRAFTING_GRID_PLACE = CHANNEL.playToServer("crafting_grid_place", TranslocatorNetwork::handleCraftingGridPlace);
+    public static final ServerPacketHandle CRAFTING_GRID_EXECUTE = CHANNEL.playToServer("crafting_grid_execute", TranslocatorNetwork::handleCraftingGridExecute);
 
-    public static void init(IEventBus modBus) {
-        channel.init(modBus);
+    public static void init(IEventBus modBus, ModContainer container) {
+        CHANNEL.init(modBus, container);
     }
 
+    private static void handleCraftingGridPlace(RegistryFriendlyByteBuf packet, IPayloadContext ctx) {
+        var player = ctx.player();
+        var level = player.level();
+        TranslocatorsModContent.blockCraftingGrid.get().placeBlock(level, player, packet.readBlockPos(), packet.readEnum(Direction.class));
+    }
+
+    private static void handleCraftingGridExecute(RegistryFriendlyByteBuf packet, IPayloadContext ctx) {
+        if (ctx.player().level().getBlockEntity(packet.readBlockPos()) instanceof TileCraftingGrid tile) {
+            tile.craft((ServerPlayer) ctx.player());
+        }
+    }
 }

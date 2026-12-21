@@ -3,16 +3,13 @@ package codechicken.translocators.container;
 import codechicken.lib.inventory.InventorySimple;
 import codechicken.lib.inventory.container.ContainerExtended;
 import codechicken.lib.inventory.container.SlotDummy;
-import codechicken.lib.packet.PacketCustom;
 import codechicken.translocators.init.TranslocatorsModContent;
+import codechicken.translocators.network.TranslocatorNetwork;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-
-import static codechicken.translocators.network.TranslocatorNetwork.C_FILTER_GUI_SET_SLOT;
-import static codechicken.translocators.network.TranslocatorNetwork.NET_CHANNEL;
 
 public class ContainerItemTranslocator extends ContainerExtended {
 
@@ -39,9 +36,9 @@ public class ContainerItemTranslocator extends ContainerExtended {
 
     @Override
     public void sendLargeStack(ItemStack stack, int slot, ServerPlayer player) {
-        PacketCustom packet = new PacketCustom(NET_CHANNEL, C_FILTER_GUI_SET_SLOT, player.registryAccess());
+        var packet = TranslocatorNetwork.FILTER_GUI_SET_SLOT.toClient(player);
         packet.writeByte(slot);
-        packet.writeItemStack(stack);
+        packet.cc$writeWithRegistryCodec(ItemStack.OPTIONAL_STREAM_CODEC, stack);
         packet.sendToPlayer(player);
     }
 }

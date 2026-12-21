@@ -4,6 +4,7 @@ import codechicken.multipart.api.RegisterMultipartRenderersEvent;
 import codechicken.translocators.client.gui.GuiTranslocator;
 import codechicken.translocators.client.render.*;
 import codechicken.translocators.handler.CraftingGridKeyHandler;
+import codechicken.translocators.network.TranslocatorNetworkClient;
 import net.covers1624.quack.util.CrashLock;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
@@ -29,6 +30,7 @@ public class ClientInit {
 
         CraftingGridKeyHandler.init(modBus);
         TranslocatorTextures.init(modBus);
+        TranslocatorNetworkClient.initClient();
     }
 
     private static void onRegisterMultipartRenderers(RegisterMultipartRenderersEvent event) {
@@ -51,7 +53,7 @@ public class ClientInit {
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-//        event.registerBlockEntityRenderer(TranslocatorsModContent.tileCraftingGridType.get(), TileCraftingGridRenderer::new);
+        event.registerBlockEntityRenderer(TranslocatorsModContent.tileCraftingGridType.get(), RenderTileCraftingGrid::new);
     }
 
 }
