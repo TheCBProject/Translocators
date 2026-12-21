@@ -82,7 +82,6 @@ public class TileCraftingGrid extends BlockEntity {
     }
 
     public void dropItems() {
-        LOGGER.info("dropping items {} ", items);
         Vector3 drop = Vector3.fromTileCenter(this);
         for (ItemStack item : items) {
             if (!item.isEmpty()) {
@@ -183,7 +182,6 @@ public class TileCraftingGrid extends BlockEntity {
 
     public void craft(ServerPlayer player) {
         if (!(level instanceof ServerLevel level)) return;
-        LOGGER.info("crafting");
 
         CraftingContainer craftMatrix = createCraftMatrix();
         CraftingInput.Positioned positionedInput = craftMatrix.asPositionedCraftInput();
@@ -195,7 +193,6 @@ public class TileCraftingGrid extends BlockEntity {
                 CraftingRecipe recipe = holder.value();
                 if (recipe.isSpecial() || !player.level().getGameRules().get(GameRules.LIMITED_CRAFTING) || player.getRecipeBook().contains(holder.id())) {
                     doCraft(holder, recipe.assemble(positionedInput.input(), level.registryAccess()), craftMatrix, positionedInput, player);
-                    LOGGER.info("Did craft?");
                     break;
                 }
             }
