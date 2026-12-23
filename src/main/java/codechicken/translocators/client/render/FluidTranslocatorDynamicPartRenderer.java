@@ -12,12 +12,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.CameraRenderState;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.ClientHooks;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jspecify.annotations.Nullable;
 
@@ -78,10 +74,11 @@ public class FluidTranslocatorDynamicPartRenderer extends TranslocatorDynamicPar
             return;
         }
 
-        IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(stack.getFluid());
-        Material material = ClientHooks.getBlockMaterial(props.getStillTexture(stack));
-        TextureAtlasSprite tex = Minecraft.getInstance().getAtlasManager().get(material);
-        ccrs.colour = props.getTintColor(stack) << 8 | 255;//Set ccrs.colour opposed to baseColour as we call writeVert manually bellow.
+        var model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(stack.getFluid().defaultFluidState());
+        var tintSource = model.fluidTintSource();
+        var sprite = model.stillMaterial().sprite();
+        var tint = tintSource != null ? tintSource.colorAsStack(stack) : -1;
+        ccrs.colour = tint << 8 | 255;//Set ccrs.colour opposed to baseColour as we call writeVert manually bellow.
 
         Vector3[] last = new Vector3[] { new Vector3(), new Vector3(), new Vector3(), new Vector3() };
         Vector3[] next = new Vector3[] { new Vector3(), new Vector3(), new Vector3(), new Vector3() };
@@ -110,13 +107,13 @@ public class FluidTranslocatorDynamicPartRenderer extends TranslocatorDynamicPar
             next[3].set(p).add(a.x * s1 + b.x * s2, a.y * s1 + b.y * s2, a.z * s1 + b.z * s2);
 
             if (di > end) {
-                double u1 = tex.getU((float) Math.abs(di));
-                double u2 = tex.getU((float) Math.abs(di - tess));
+                double u1 = sprite.getU((float) Math.abs(di));
+                double u2 = sprite.getU((float) Math.abs(di - tess));
                 for (int i = 0; i < 4; i++) {
                     int j = (i + 1) % 4;
                     Vector3 axis = next[j].copy().subtract(next[i]);
-                    double v1 = tex.getV((float) Math.abs(next[i].scalarProject(axis)));
-                    double v2 = tex.getV((float) Math.abs(next[j].scalarProject(axis)));
+                    double v1 = sprite.getV((float) Math.abs(next[i].scalarProject(axis)));
+                    double v2 = sprite.getV((float) Math.abs(next[j].scalarProject(axis)));
 
                     ccrs.vert.set(next[i], u1, v1).apply(mat);
                     ccrs.writeVert();

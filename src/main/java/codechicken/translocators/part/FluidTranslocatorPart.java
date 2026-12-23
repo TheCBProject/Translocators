@@ -92,7 +92,7 @@ public class FluidTranslocatorPart extends TranslocatorPart {
 
             int fit = outaccess.fill(move, FluidAction.SIMULATE);
             int spread = outputs.length - k;
-            fit = Math.min(fit, move.getAmount() / spread + level().random.nextInt(move.getAmount() % spread + 1));
+            fit = Math.min(fit, move.getAmount() / spread + level().getRandom().nextInt(move.getAmount() % spread + 1));
 
             if (fit == 0) {
                 continue;

@@ -7,10 +7,11 @@ import codechicken.lib.render.model.OBJParser;
 import codechicken.lib.vec.Vector3;
 import codechicken.lib.vec.uv.IconTransformation;
 import codechicken.translocators.client.TranslocatorModelData;
-import net.minecraft.client.renderer.block.model.BlockModelPart;
-import net.minecraft.client.renderer.block.model.SimpleModelWrapper;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.resources.model.QuadCollection;
+import net.minecraft.client.resources.model.SimpleModelWrapper;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.jspecify.annotations.Nullable;
@@ -56,7 +57,7 @@ public class TranslocatorModel extends DynamicallyBakedModel<TranslocatorModelDa
     }
 
     @Override
-    protected List<BlockModelPart> bake(TranslocatorModelData state) {
+    protected List<BlockStateModelPart> bake(TranslocatorModelData state) {
         var ccrs = CCRenderState.instance();
         ccrs.reset();
         var builder = ccrs.bindBaking();
@@ -70,8 +71,7 @@ public class TranslocatorModel extends DynamicallyBakedModel<TranslocatorModelDa
         return List.of(new SimpleModelWrapper(
                 quads.build(),
                 true,
-                TEXTURES[state.type()][state.iconIndex()],
-                ChunkSectionLayer.CUTOUT
+                new Material.Baked(TEXTURES[state.type()][state.iconIndex()], false)
         ));
     }
 }

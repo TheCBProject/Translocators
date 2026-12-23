@@ -238,7 +238,7 @@ public class ItemTranslocatorPart extends TranslocatorPart implements RedstonePa
                 continue;
             }
 
-            qty = Math.min(qty, move.getCount() / outputCount + level().random.nextInt(move.getCount() % outputCount + 1));
+            qty = Math.min(qty, move.getCount() / outputCount + level().getRandom().nextInt(move.getCount() % outputCount + 1));
             outputCount--;
 
             if (qty == 0) {

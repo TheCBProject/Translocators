@@ -162,7 +162,7 @@ public class TileCraftingGrid extends BlockEntity {
         for (int i = 0; i < 4; i++) {
             Optional<RecipeHolder<CraftingRecipe>> mresult = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level);
             if (mresult.isPresent()) {
-                result = mresult.get().value().assemble(input, level.registryAccess());
+                result = mresult.get().value().assemble(input);
                 return;
             }
 
@@ -192,7 +192,7 @@ public class TileCraftingGrid extends BlockEntity {
                 RecipeHolder<CraftingRecipe> holder = mresult.get();
                 CraftingRecipe recipe = holder.value();
                 if (recipe.isSpecial() || !player.level().getGameRules().get(GameRules.LIMITED_CRAFTING) || player.getRecipeBook().contains(holder.id())) {
-                    doCraft(holder, recipe.assemble(positionedInput.input(), level.registryAccess()), craftMatrix, positionedInput, player);
+                    doCraft(holder, recipe.assemble(positionedInput.input()), craftMatrix, positionedInput, player);
                     break;
                 }
             }

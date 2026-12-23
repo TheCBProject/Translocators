@@ -11,13 +11,12 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.special.NoDataSpecialModelRenderer;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.util.LightCoordsUtil;
 import org.joml.Vector3fc;
 
 import java.util.function.Consumer;
@@ -46,24 +45,21 @@ public final class RenderTranslocatorItem implements NoDataSpecialModelRenderer 
         var ccrs = CCRenderState.instance();
         ccrs.reset();
         ccrs.bind(cons, DefaultVertexFormat.POSITION);
-        render(ccrs, ItemDisplayContext.NONE, new Matrix4(), 0, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        render(ccrs, new Matrix4(), 0, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
     }
 
     @Override
-    public void submit(ItemDisplayContext ctx, PoseStack pStack, SubmitNodeCollector collector, int packedLight, int packedOverlay, boolean hasFoil, int outlineColor) {
-        collector.cc$submitCCRS(pStack, Sheets.cutoutBlockSheet(), (mat, ccrs) -> render(ccrs, ctx, mat, type, packedLight, packedOverlay));
+    public void submit(PoseStack pStack, SubmitNodeCollector collector, int packedLight, int packedOverlay, boolean hasFoil, int outlineColor) {
+        collector.cc$submitCCRS(pStack, Sheets.cutoutBlockSheet(), (mat, ccrs) -> render(ccrs, mat, type, packedLight, packedOverlay));
     }
 
-    private static void render(CCRenderState ccrs, ItemDisplayContext ctx, Matrix4 mat, int type, int packedLight, int packedOverlay) {
+    private static void render(CCRenderState ccrs, Matrix4 mat, int type, int packedLight, int packedOverlay) {
         ccrs.brightness = packedLight;
         ccrs.overlay = packedOverlay;
 
         IconTransformation i_trans = new IconTransformation(TEXTURES[type][0]);
         mat.translate(Vector3.CENTER);
         mat.translate(0, 0, 0.5);
-        if (ctx == ItemDisplayContext.GROUND) {
-            mat.translate(0, 0.5, 0);
-        }
         TranslocatorModel.INSTANCE.getPlate(2).render(ccrs, mat, i_trans);
 
         mat.apply(sideRotations[2]);
@@ -72,7 +68,7 @@ public final class RenderTranslocatorItem implements NoDataSpecialModelRenderer 
         TranslocatorModel.INSTANCE.getInsert().render(ccrs, mat, i_trans);
     }
 
-    public record Unbaked(int translocatorType) implements SpecialModelRenderer.Unbaked {
+    public record Unbaked(int translocatorType) implements NoDataSpecialModelRenderer.Unbaked {
 
         public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
                         Codec.INT.fieldOf("translocatorType").forGetter(Unbaked::translocatorType)
@@ -80,12 +76,12 @@ public final class RenderTranslocatorItem implements NoDataSpecialModelRenderer 
         );
 
         @Override
-        public SpecialModelRenderer<?> bake(BakingContext context) {
+        public SpecialModelRenderer<Void> bake(BakingContext context) {
             return new RenderTranslocatorItem(translocatorType);
         }
 
         @Override
-        public MapCodec<? extends SpecialModelRenderer.Unbaked> type() {
+        public MapCodec<? extends NoDataSpecialModelRenderer.Unbaked> type() {
             return MAP_CODEC;
         }
     }

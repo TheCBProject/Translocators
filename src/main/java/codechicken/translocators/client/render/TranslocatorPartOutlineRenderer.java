@@ -6,8 +6,8 @@ import codechicken.multipart.util.PartRayTraceResult;
 import codechicken.translocators.part.TranslocatorPart;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.state.BlockOutlineRenderState;
-import net.minecraft.client.renderer.state.LevelRenderState;
+import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.client.CustomBlockOutlineRenderer;
 

@@ -1,6 +1,5 @@
 package codechicken.translocators.handler;
 
-import codechicken.lib.packet.PacketCustom;
 import codechicken.translocators.init.TranslocatorsModContent;
 import codechicken.translocators.network.TranslocatorNetwork;
 import net.minecraft.client.KeyMapping;
